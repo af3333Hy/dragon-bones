@@ -1,0 +1,6 @@
+*.toe.dir/
+*.toc
+Backup/
+*.bak
+.DS_Store
+CrashAutoSave*
