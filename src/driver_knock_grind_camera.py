@@ -9,7 +9,7 @@ REST_XZ = (-0.55, 0.0); REST_TILT = 45.0      # 不磨的时候:杵头放在臼�
 REST_WAIT = 1.2    # 停手多少秒以后,杵才放回去斜靠着(连着磨的时候杵不来回跑)
 PREWARM = 40       # 开场先让臼的镜头在后台画这么多帧(把贴图、模型、着色器先装进显卡),之后第一次切镜头就不会卡一下;0 = 不预热
 REVPP = 0.8; K16 = 16; R = 0.40; AX = 1.45; AZ = 0.80      # 杵头怎么走(要和生成研磨数据时用的一样,不要改)
-POS = __POS__; SC = __SC__                                  # 臼摆在哪、多大(由部署脚本填进来;要改请改部署脚本最上面的数再跑一次)
+POS = (-1.3, -1.0695, 3.0); SC = 0.32                                  # 臼摆在哪、多大(由部署脚本填进来;要改请改部署脚本最上面的数再跑一次)
 GS = {'g': 0.5, 'phi': 0.0, 'act': 0.0, 'press': 0.0}       # 研磨此刻的四个数:进度、杵转到哪、是不是正在磨、压得多实(grind_pose 读这个)
 S = {'n': 0, 't0': -1.0, 'view': 0.0, 'view_to': 0, 'press_ev': [], 'last_k': -1, 'kg': 0.0, 'kv': 0.0, 'warm': 0}
 def sm(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
@@ -38,7 +38,7 @@ def onFrameStart(frame):
     now = absTime.seconds
     # ---- ① 听敲击 ----
     m2 = op('script2_callbacks').module; state = m2.state; amt = op('vol')[0].eval()
-    if amt > m2.THRESH and state['last'] <= m2.THRESH: knock(now)
+    if m2.KNOCK_SOURCE in ('mic', 'both') and amt > m2.THRESH and state['last'] <= m2.THRESH: m2.hit(now)      # mic knock: only when KNOCK_SOURCE allows it; same rule as the board (script2_callbacks.hit)
     state['last'] = amt
     # ---- 键盘:G = 磨一下;V = 在"主画面 / 臼的镜头"之间切;R = 一键恢复开场 ----
     kc = op('grind_key'); kg = float(kc['kg']) if kc is not None and kc.numChans and kc['kg'] is not None else 0.0; kv = float(kc['kv']) if kc is not None and kc.numChans and kc['kv'] is not None else 0.0

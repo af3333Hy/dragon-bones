@@ -69,20 +69,35 @@ for b in range(3):
 				GC[(b, lvl, g)] = (sum(PIECES[i][3] for i in m) / len(m), sum(PIECES[i][4] for i in m) / len(m))
 				GROT[(b, lvl, g)] = rb.uniform(-0.05, 0.05)
 
+KNOCK_SOURCE = 'board'   # 谁能触发"敲一下":'mic' = 只听电脑麦克风;'board' = 只听板子(OSC 的 /knock);'both' = 两个都算
+BOARD_MIN = 0.5         # 板子敲击的力度低于这个数就不算(板子固件里已经有门槛,这里一般不用动)
+BOARD_GAP = 0.4         # two board knocks closer than this many seconds count as one (one flick can bounce twice)
+
+def hit(now):
+	# 敲了一下:骨片记一下,每 3 下碎一块砖。麦克风和板子都走这里
+	left = [b for b in ORDER if len(state['hits'].get(b, [])) < 3]
+	if left:
+		state['hits'].setdefault(left[0], []).append(now)    # 这块骨片又挨了一下,记下时间
+	else:
+		state['hits'] = {}        # all three are broken: this knock only puts them back, it does not count as a hit
+		return
+	state['total'] = state.get('total', 0) + 1          # 一共敲了几下(骨片和砖共用这一个数)
+	if state['total'] > 85 * 3:
+		state['total'] = 1                               # 85 块砖全碎完了,再敲 = 墙复原,从头来
+	run("op('/project1/zhuan_n').par.value0 = %d" % (state['total'] // 3), delayFrames=1)   # 每 3 下(= 一片骨片碎完)碎一块砖
+
+def board_knock(strength=1.0):
+	# 板子发来一条 /knock 时,OSC 那个框会调用这里
+	if KNOCK_SOURCE in ('board', 'both') and strength >= BOARD_MIN and absTime.seconds - state.get('bk', -9) >= BOARD_GAP:
+		state['bk'] = absTime.seconds
+		hit(absTime.seconds)
+
 def onCook(scriptOp: scriptSOP):
 	scriptOp.copy(scriptOp.inputs[0])
 	amt = op('vol')[0].eval()
 	now = absTime.seconds
-	if amt > THRESH and state['last'] <= THRESH:
-		left = [b for b in ORDER if len(state['hits'].get(b, [])) < 3]
-		if left:
-			state['hits'].setdefault(left[0], []).append(now)    # 这块骨片又挨了一下,记下时间
-		else:
-			state['hits'] = {ORDER[0]: [now]}                                   # 三块都碎完了,再敲一下 = 复原
-		state['total'] = state.get('total', 0) + 1          # 一共敲了几下(骨片和砖共用这一个数)
-		if state['total'] > 85 * 3:
-			state['total'] = 1                               # 85 块砖全碎完了,再敲 = 墙复原,从头来
-		run("op('/project1/zhuan_n').par.value0 = %d" % (state['total'] // 3), delayFrames=1)   # 每 3 下(= 一片骨片碎完)碎一块砖
+	if KNOCK_SOURCE in ('mic', 'both') and amt > THRESH and state['last'] <= THRESH:
+		hit(now)
 	state['last'] = amt
 	pts = scriptOp.points
 	for i, pc in enumerate(PIECES):
