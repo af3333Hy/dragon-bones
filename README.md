@@ -32,6 +32,8 @@ On the table there is also a stone mortar with a pestle, and a blue-and-white bo
   - `grind_pose_callbacks.py`, `grind_dust_callbacks.py` - the pieces in the mortar turning into powder, and the fine dust.
 - `firmware/knock_v2/` - the program on the XIAO board (PlatformIO): reads the accelerometer about 500 times a second and sends `/knock,strength` when the board is hit.
 - `tools/bridge_v2.py` - runs on the computer: Bluetooth from the board in, OSC to TouchDesigner out.
+- `firmware/bowl_v1/` - the same program for a second XIAO board that sits on the bowl (only the Bluetooth name is different).
+- `tools/bridge_bowl.py` - reads the bowl board over a USB cable, works out how far the bowl is tipped, and sends `/bowl` (angle) and `/drink` (tipped past 45 degrees) to TouchDesigner as OSC.
 - `assets/` - the models and textures for the bone pieces, mortar, pestle and bowl.
 - `docs/` - screenshots.
 
@@ -46,6 +48,7 @@ On the table there is also a stone mortar with a pestle, and a blue-and-white bo
 
 - 1 December: first test with the real board (`docs/2026-12-01_xiao_board.jpg`). The knock now comes from the XIAO board over Bluetooth (21 of 21 knocks arrived). Found that two places in the project were listening to the microphone, so blowing or talking also broke the bones, and one knock counted twice; fixed. After the three bones are broken, the next knock only puts them back.
 - 2 December: fixed the picture sometimes going empty after the camera switched back from the mortar. The cross-fade value never stopped shrinking and became too small for the Cross TOP to read; it now stops when it reaches the target. Decided to drop the drinking step and to project on a flat wall of white boxes.
+- 2 December (later): Alice lent me a second XIAO board. It goes on the bowl and is read over USB. The computer now receives the tilt angle and a "drink" message when the bowl is tipped; TouchDesigner does not use it yet.
 
 ## My work and AI use
 
