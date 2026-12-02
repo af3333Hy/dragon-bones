@@ -76,6 +76,7 @@ def onFrameStart(frame):
         ch.par.rz = REST_TILT * (1 - a_) - TILT * math.cos(phi) * a_; ch.par.rx = TILT * math.sin(phi) * a_
     # ---- ③ 切镜头 ----
     S['view'] += (S['view_to'] - S['view']) * min(1.0, absTime.stepSeconds / max(VIEW_SEC, 0.05) * 3.0)
+    if abs(S['view_to'] - S['view']) < 0.0005: S['view'] = float(S['view_to'])      # snap to the target: otherwise the value shrinks forever into a number so tiny that the Cross TOP reads it wrongly and shows the (switched-off) mortar camera = empty picture
     q = op('qiehuan')
     warming = S['warm'] < PREWARM
     if q is not None: q.par.cross = max(S['view'], 0.002) if warming else S['view']      # 预热的那几帧让臼的镜头以 0.2% 的比例混进画面(肉眼看不出),它就会被真的画出来

@@ -45,6 +45,7 @@ On the table there is also a stone mortar with a pestle, and a blue-and-white bo
 ## Log
 
 - 1 December: first test with the real board (`docs/2026-12-01_xiao_board.jpg`). The knock now comes from the XIAO board over Bluetooth (21 of 21 knocks arrived). Found that two places in the project were listening to the microphone, so blowing or talking also broke the bones, and one knock counted twice; fixed. After the three bones are broken, the next knock only puts them back.
+- 2 December: fixed the picture sometimes going empty after the camera switched back from the mortar. The cross-fade value never stopped shrinking and became too small for the Cross TOP to read; it now stops when it reaches the target. Decided to drop the drinking step and to project on a flat wall of white boxes.
 
 ## My work and AI use
 
