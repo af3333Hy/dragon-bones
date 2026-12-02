@@ -4,3 +4,4 @@ Backup/
 *.bak
 .DS_Store
 CrashAutoSave*
+.pio/
