@@ -176,7 +176,7 @@ for i, b in enumerate(SEQ1):
     # 这块砖的碎块出现在墙面前的哪个高度:原来的高度;要是那里已经堆了碎石,就从碎石堆顶上出来(不会挤进去)
     y0 = by - s / 2; ALn = np.array(AL) if len(AL) else np.zeros((0, 3)); AHn = np.array(AH) if len(AH) else np.zeros((0, 3)); nskip = 0
     A = Vector((B['x'], y0, ZF + 0.02)); 
-    objs = []
+    objs = []; BUR = []
     for k in KS[b]:
         n = PN[k]; orig0 = Vector(TR[n, 0, :3]); c0 = (orig0 - Vector((B['x'], B['y'], B['z']))) / s
         d = Vector(TR[n, CRACK - 1, :3]) - orig0     # 原来算好的"裂开一点"的方向
@@ -189,7 +189,8 @@ for i, b in enumerate(SEQ1):
             if rng.random() > KEEP: nskip += 1; continue                      # 这块当粉尘,不落地
             vs_ = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', vs_); vs_ = vs_.reshape(-1, 3) * se + np.array(Pr)
             lo_ = vs_.min(0) - 0.01; hi_ = vs_.max(0) + 0.01
-            if hi_[2] > BARZ - 0.03 or (len(ALn) and ((AHn > lo_).all(1) & (ALn < hi_).all(1)).any()): nskip += 1; continue   # 原地已经被碎石占了(这块砖被埋住了):不生成,不会凭空冒出来
+            if hi_[2] > BARZ - 0.03: nskip += 1; continue
+            if len(ALn) and ((AHn > lo_).all(1) & (ALn < hi_).all(1)).any(): nskip += 1; BUR.append((k, n, me, m0, orig, P0, d, o2, lo_, hi_)); continue   # 原地已经被碎石占了(这块砖被埋住了):先不生成,记下来
             v = o2 * rng.uniform(0.1, 0.8) + Vector((rng.uniform(-0.15, 0.15), rng.uniform(0.0, 0.6), rng.uniform(0.2, 0.9)))
             ax = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(); wv = rng.uniform(1.5, 5.0)
             bm = bmesh.new(); bm.from_mesh(me); vol = abs(bm.calc_volume()) * se ** 3; bm.free()
@@ -202,6 +203,29 @@ for i, b in enumerate(SEQ1):
             rb.kinematic = False; ob.keyframe_insert('rigid_body.kinematic', frame=base + 2)
             ob['split'] = 0 if me is m0 else 1
             objs.append((k, n, ob, orig, P0, d * ks))
+    if not objs and BUR:
+        # 这块砖整个被碎石埋住了:碎块不许凭空消失 -> 每片往上抬,抬到碎石堆顶上不和任何东西重叠的地方再放出来
+        LO = np.array([x[8] for x in BUR]); HI = np.array([x[9] for x in BUR]); lift = 4.0
+        for st in range(1, 80):                       # 整块一起抬同样的高度(保持砖的形状),抬到哪一片都不碰碎石为止
+            dy = np.array([0, st * 0.05, 0])
+            if not ((AHn[None] > (LO + dy)[:, None]).all(2) & (ALn[None] < (HI + dy)[:, None]).all(2)).any(): lift = st * 0.05; break
+        extra_lo = [x[8] + np.array([0, lift, 0]) for x in BUR]
+        for (k, n, me, m0, orig, P0, d, o2, lo_, hi_) in BUR:
+            nskip -= 1
+            P0 = P0 + Vector((0, lift, 0)); Pr = P0 + d * ks
+            v = o2 * rng.uniform(0.05, 0.3) + Vector((rng.uniform(-0.1, 0.1), rng.uniform(0.0, 0.2), rng.uniform(0.1, 0.4)))
+            ax = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(); wv = rng.uniform(1.0, 3.0)
+            bm = bmesh.new(); bm.from_mesh(me); vol = abs(bm.calc_volume()) * se ** 3; bm.free()
+            ob = bpy.data.objects.new('p%04d' % k, me); ob.rotation_mode = 'QUATERNION'; ob.scale = (se, se, se)
+            rb = add_rb(ob, 'ACTIVE', 'CONVEX_HULL', max(0.02, vol * 2200))
+            ob.location = Pr - v * DT; ob.rotation_quaternion = Quaternion(ax, -wv * DT); rb.kinematic = True
+            ob.keyframe_insert('location', frame=base); ob.keyframe_insert('rotation_quaternion', frame=base); ob.keyframe_insert('rigid_body.kinematic', frame=base)
+            ob.location = Pr; ob.rotation_quaternion = Quaternion()
+            ob.keyframe_insert('location', frame=base + 1); ob.keyframe_insert('rotation_quaternion', frame=base + 1); ob.keyframe_insert('rigid_body.kinematic', frame=base + 1)
+            rb.kinematic = False; ob.keyframe_insert('rigid_body.kinematic', frame=base + 2)
+            ob['split'] = 0 if me is m0 else 1
+            objs.append((k, n, ob, orig, P0, d * ks))
+        print('BRICK #%d id %d was buried: %d pieces lifted onto the pile (lift %.2f..%.2f m)' % (i + 1, b, len(objs), min(e[1] for e in extra_lo) - min(x[8][1] for x in BUR) if extra_lo else 0, max(e[1] for e in extra_lo) - min(x[8][1] for x in BUR) if extra_lo else 0))
     if not objs:
         REC[b] = np.zeros((0, NSMAX, 7)); INFO[b] = {'by': by, 'se': se, 's': s, 'ns': 1, 'dc': DC.copy(), 'objs': objs}
         broken.add(b); settle(broken); INFO[b]['dc_after'] = DC.copy(); times.append(0.0); print('BRICK #%d id %d fully buried, no pieces' % (i + 1, b)); continue
