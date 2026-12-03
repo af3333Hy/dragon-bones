@@ -70,7 +70,7 @@ for b in range(3):
 				GROT[(b, lvl, g)] = rb.uniform(-0.05, 0.05)
 
 KNOCK_SOURCE = 'board'   # 谁能触发"敲一下":'mic' = 只听电脑麦克风;'board' = 只听板子(OSC 的 /knock);'both' = 两个都算
-BOARD_MIN = 0.5         # 板子敲击的力度低于这个数就不算(板子固件里已经有门槛,这里一般不用动)
+BOARD_MIN = 0.1         # 板子敲击的力度低于这个数就不算(板子固件里已经有门槛,这里一般不用动)
 BOARD_GAP = 0.4         # two board knocks closer than this many seconds count as one (one flick can bounce twice)
 
 def hit(now):
