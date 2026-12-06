@@ -8,6 +8,34 @@ A wall of carved bricks stands behind a table with three bone pieces. Each knock
 
 On the table there is also a stone mortar with a pestle, and a blue-and-white bowl. The broken pieces are ground into powder in the mortar, in eight strokes, and a second camera looks into the mortar.
 
+## Pictures
+
+The wall, the table and the bones in TouchDesigner:
+
+![Wall, table and bones](docs/2026-11-18_wall_table_bones.jpg)
+
+The wall of 104 bricks, laid on the grid of the boxes:
+
+![104 bricks](docs/2026-12-04_box_wall_104_bricks.jpg)
+
+Break, fall, collapse:
+
+![Break, fall, collapse](docs/2026-12-04_box_wall_break_fall_collapse_reset.jpg)
+
+The mortar and the bowl:
+
+![Mortar and bowl](docs/2026-11-29_ground_mortar_bowl_new_bones.jpg)
+
+The real wall of boxes, built and glued by hand:
+
+![Real wall](docs/2026-12-04_real_wall_four_layers_done.jpg)
+
+The printed mortar and pestle, and the board on its battery:
+
+![Printed mortar and pestle](docs/2026-12-04_printed_mortar_pestle_board_on_battery.jpg)
+
+A video will be added after the show on 10 December.
+
 **Status: work in progress.** This repository is updated step by step as the project is built.
 
 ## Run
