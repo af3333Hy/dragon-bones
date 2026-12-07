@@ -73,6 +73,22 @@ KNOCK_SOURCE = 'board'   # 谁能触发"敲一下":'mic' = 只听电脑麦克风
 BOARD_MIN = 0.1         # 板子敲击的力度低于这个数就不算(板子固件里已经有门槛,这里一般不用动)
 BOARD_GAP = 0.4         # two board knocks closer than this many seconds count as one (one flick can bounce twice)
 
+SOUND_ON = True        # 声音总开关:False = 全部不响
+SND_BRICK_DELAY = 0.25 # 骨片碎掉以后,隔几秒砖的声音才响
+SND_WALL_DELAY = 0.15  # 骨片碎掉以后,隔几秒整面墙倒塌的声音才响
+SND_LEN = {1: 0.5, 2: 1.0, 3: 1.5, 4: 2.2, 5: 7.2}   # 每个声音放多久以后把它关掉(秒)
+def snd_off(i):
+	# 这个声音放完了就把它关掉(中途又被触发了一次的话,先不关)
+	if absTime.seconds - state.get('snd_%d' % i, 0) >= SND_LEN[i] - 0.05: op('/project1/audiofilein%d' % i).par.play = 0
+
+def snd(i, delay=0.0):
+	# 放第 i 个声音:1 骨片裂开 2 骨片碎掉 3 一块砖碎裂掉落 4 墙塌之前的轰隆声 5 整面墙倒塌(对应 audiofilein1..5)
+	if not SOUND_ON: return
+	fps = project.cookRate
+	run("a = op('/project1/audiofilein%d'); a.par.play = 1; a.par.cuepulse.pulse()" % i, delayFrames=max(1, int(delay * fps)))
+	state['snd_%d' % i] = absTime.seconds + delay
+	run("op('/project1/script2_callbacks').module.snd_off(%d)" % i, delayFrames=int((delay + SND_LEN[i]) * fps) + 2)
+
 def hit(now):
 	# 敲了一下:骨片记一下,每 3 下碎一块砖。麦克风和板子都走这里
 	left = [b for b in ORDER if len(state['hits'].get(b, [])) < 3]
@@ -82,9 +98,19 @@ def hit(now):
 		state['hits'] = {}        # all three are broken: this knock only puts them back, it does not count as a hit
 		return
 	state['total'] = state.get('total', 0) + 1          # 一共敲了几下(骨片和砖共用这一个数)
-	if state['total'] > 85 * 3:
-		state['total'] = 1                               # 85 块砖全碎完了,再敲 = 墙复原,从头来
+	if state['total'] > 104 * 3:
+		state['total'] = 1                               # 104 块砖全碎完了,再敲 = 墙复原,从头来
 	run("op('/project1/zhuan_n').par.value0 = %d" % (state['total'] // 3), delayFrames=1)   # 每 3 下(= 一片骨片碎完)碎一块砖
+	# ---- 声音 ----
+	n = len(state['hits'].get(left[0], [])); nb = state['total'] // 3
+	try: cat = op('/project1/zhuanqiang/traj_callbacks').module.CAT
+	except Exception: cat = 10 ** 9
+	if n < 3: snd(1)                                  # 第 1、2 下:骨片裂开
+	else:
+		snd(2)                                         # 第 3 下:骨片碎掉
+		if nb == cat: snd(5, SND_WALL_DELAY)           # 碎到这一块时整面墙塌
+		elif nb < cat: snd(3, SND_BRICK_DELAY)         # 平时:一块砖碎裂掉落
+	if state['total'] == cat * 3 - 1: snd(4)          # 墙塌之前的最后一下:先来一阵轰隆声
 
 def board_knock(strength=1.0):
 	# 板子发来一条 /knock 时,OSC 那个框会调用这里
