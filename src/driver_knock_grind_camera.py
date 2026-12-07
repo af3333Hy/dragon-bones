@@ -20,7 +20,7 @@ def knock(now):
     if left: state['hits'].setdefault(left[0], []).append(now)
     else: state['hits'] = {m2.ORDER[0]: [now]}
     state['total'] = state.get('total', 0) + 1
-    if state['total'] > 85 * 3: state['total'] = 1
+    if state['total'] > 104 * 3: state['total'] = 1
     run("op('/project1/zhuan_n').par.value0 = %d" % (state['total'] // 3), delayFrames=1)
 def grind_hit(now):
     """磨一下。★ 以后改成读板子:板子认出"磨了一下"的时候调用这个函数(现在是按键盘 G 键时调用,见下面标 ★ 的那一行)"""
@@ -28,6 +28,19 @@ def grind_hit(now):
     if S['n'] >= K: S['n'] = 0; S['t0'] = -1.0; S['press_ev'] = []; S['last_k'] = -1; return      # 已经磨完:再来一下 = 回到起点重新磨
     if S['t0'] < 0: S['t0'] = now
     S['view_to'] = 1                                         # 一开始磨就切到臼的镜头
+GRIND_HI = 1000     # 研磨:板子麦克风的音量超过这个数 = 磨了一下(12-07 实测:安静 30-60,说话 100-600,磨一下 1300-4300)
+GRIND_LO = 300      # 音量降回这个数以下,才能算下一下
+GRIND_KNOCK_GAP = 0.45   # 这一声的前后这么多秒里板子发过"敲击",就当它是敲桌子,不算研磨
+GRIND_WAIT = 0.2    # 听到一声以后等这么多秒再认(敲击消息有时比音量晚到一点)
+GRIND_STAGE = True  # True = 墙塌了以后(或者已经切到臼的镜头)才听研磨;False = 随时都听
+def board_knock_time():
+    # 板子发来一条敲击消息时调用:记下时间,研磨用它来分清"敲"和"磨"
+    S['kt'] = absTime.seconds
+def board_mic(v):
+    # 板子每发来一次麦克风音量就调用一次
+    if v < GRIND_LO: S['garm'] = True
+    elif v > GRIND_HI and S.get('garm', True):
+        S['garm'] = False; S['gpend'] = absTime.seconds
 def reset_all():
     """R 键:全部回到开场 —— 砖墙复原、骨片复原、研磨回到起点、镜头回主画面"""
     m2 = op('script2_callbacks').module
@@ -47,6 +60,13 @@ def onFrameStart(frame):
     kr = float(kc['kr']) if kc is not None and kc.numChans and kc['kr'] is not None else 0.0
     if kr > 0.5 and S.get('kr', 0.0) <= 0.5: reset_all()      # R = 一键恢复开场
     S['kg'] = kg; S['kv'] = kv; S['kr'] = kr
+    gp = S.get('gpend', -1.0)
+    if gp >= 0 and now - gp >= GRIND_WAIT:                   # 板子听到一声:不是敲桌子,而且到了研磨阶段,才算磨一下
+        S['gpend'] = -1.0
+        try: cat = op('zhuanqiang/traj_callbacks').module.CAT
+        except Exception: cat = 0
+        stage_ok = (not GRIND_STAGE) or S['view_to'] == 1 or m2.state.get('total', 0) // 3 >= cat
+        if abs(S.get('kt', -9.0) - gp) > GRIND_KNOCK_GAP and stage_ok: grind_hit(now)
     # ---- ② 研磨 ----
     M = op('grind_pose').par.callbacks.eval().module; G0 = M.G_START; K = M.N_STROKES; u = 0.0; act = GS['act']; press = 0.0
     if S['t0'] >= 0:

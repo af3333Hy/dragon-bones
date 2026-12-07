@@ -29,6 +29,7 @@ const vec3 H2[%d] = vec3[%d](%s);
 const int ORDER[%d] = int[%d](%s);
 const vec4 SRC = vec4(%f, %f, %f, %f);
 const float SHOW = %f;
+const int BONE_BOX = BONEIDX;
 out vec4 fragColor;
 void main()
 {
@@ -42,8 +43,9 @@ void main()
         if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
             float c = float(i %% %d);
             float r = float(i / %d);
-            vec2 w = vec2((c + uv.x) / %d.0, (r + uv.y) / %d.0);
+            vec2 w = vec2((c + uv.x) / %d.0, (r + %.1f + uv.y) / %d.0);
             col = texture(sTD2DInputs[0], vec2(mix(SRC.x, SRC.z, w.x), mix(SRC.y, SRC.w, w.y)));
+            if (i == BONE_BOX) col = texture(sTD2DInputs[1], uv);      // this box shows the close-up of the bone pieces (second input)
             if (SHOW > 0.5) {
                 float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
                 if (e < 0.03) col = vec4(0.0, 1.0, 0.0, 1.0);
@@ -53,6 +55,7 @@ void main()
     }
     fragColor = TDOutputSwizzle(col);
 }
-''' % (N, N, ', '.join(rows[0]), N, N, ', '.join(rows[1]), N, N, ', '.join(rows[2]), N, N, ', '.join(str(i) for i in order), s[0], s[1], s[2], s[3], float(d.get('show', 0)), N, NC, NC, NC, NR)
+''' % (N, N, ', '.join(rows[0]), N, N, ', '.join(rows[1]), N, N, ', '.join(rows[2]), N, N, ', '.join(str(i) for i in order), s[0], s[1], s[2], s[3], float(d.get('show', 0)), N, NC, NC, NC, float(d.get('vrow0', 0)), d.get('vrows', NR))
+frag = frag.replace('BONEIDX', str(int(d.get('bone_box', -1))))
 open('D:/moxing/td_proj/map_boxes.frag', 'w', encoding='utf-8').write(frag)
 print('ok', len(d['quads']))
