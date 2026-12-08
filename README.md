@@ -41,7 +41,7 @@ A video will be added after the show on 10 December.
 ## Run
 
 - TouchDesigner 2025 (Windows). Open `dragon_bones.toe`.
-- Input for the knock (since 1 December): a XIAO nRF52840 Sense board. Upload `firmware/knock_v2` to the board, switch on Bluetooth on the computer, run `python tools/bridge_v2.py --quiet`, then knock on the board. The board detects the knock itself and sends one short message; the bridge passes it to TouchDesigner as OSC on port 9000.
+- Input: two XIAO nRF52840 Sense boards, both over Bluetooth. Knock and grinding: upload `firmware/xiao_knock_mic_ble` to the first board and run `python tools/bridge_class.py`. Drinking: upload `firmware/xiao_bowl_tilt_ble` to the second board (the one on the bowl, with the battery; switch it on) and run `python tools/bridge_bowl_ble.py`. Each bridge passes the board's messages to TouchDesigner as OSC on port 9000.
 - The laptop microphone can still be used instead: set `KNOCK_SOURCE` at the top of `src/knock_callbacks.py` to `'mic'`, `'board'` or `'both'`.
 - Keys (click the TouchDesigner window first): `G` grinds one stroke, `V` switches between the main view and the mortar camera, `R` puts everything back to the start.
 - The project still loads its models, textures and motion data from fixed folders on my computer. Moving them into this repository with relative paths is the next step, so at the moment the file opens but the wall will be empty on another computer.
@@ -58,11 +58,11 @@ A video will be added after the show on 10 December.
   - `driver_knock_grind_camera.py` - runs every frame: counts the knocks, moves the grinding forward, switches the camera, and resets on `R`.
   - `bone_pose_callbacks.py` - how the bone pieces break into fragments.
   - `grind_pose_callbacks.py`, `grind_dust_callbacks.py` - the pieces in the mortar turning into powder, and the fine dust.
-- `firmware/knock_v2/` - the program on the XIAO board (PlatformIO): reads the accelerometer about 500 times a second and sends `/knock,strength` when the board is hit.
-- `tools/bridge_v2.py` - runs on the computer: Bluetooth from the board in, OSC to TouchDesigner out.
+- `firmware/xiao_knock_mic_ble/` - the program on the first XIAO board (PlatformIO). I typed it in class, starting from the class example: it sends `/knock` when the accelerometer value jumps, and `/mic` (how loud the microphone hears) five times a second.
+- `tools/bridge_class.py` - the bridge from class, runs on the computer: Bluetooth from the first board in, OSC to TouchDesigner out.
 - `firmware/xiao_bowl_tilt_ble/` - the program on the second XIAO board, the one that goes on the bowl. I typed it myself, starting from the class example. It works out how far the board is tipped away from flat and sends `/bowl,angle` about ten times a second over Bluetooth, and `/drink,1` once when the angle passes 45 degrees (it is ready again when the angle is back under 20).
 - `tools/bridge_bowl_ble.py` - the class bridge with the name of the bowl board: Bluetooth in, OSC to TouchDesigner on port 9000.
-- `ai_drafts_unused/` - an earlier bowl program and a USB bridge written by Claude (2 December). They are not used any more; they are kept here for the record.
+- `ai_drafts_unused/` - earlier board programs and bridges written by Claude (`knock_v2`, `bridge_v2.py`, `bowl_v1`, `bridge_bowl.py`). They were used for the first tests on 1 and 2 December and are not used any more; they are kept here for the record.
 - `assets/` - the models and textures for the bone pieces, mortar, pestle and bowl.
 - `sound/SOURCES.md` - where the five sounds come from and how they were cut.
 - `docs/` - screenshots.
@@ -94,6 +94,7 @@ A full statement will be added here before submission. In short, at this stage:
 - Mine: the topic and the argument; the rules (three knocks, random order, the wall does not come back); the bone pieces, the table and the first five carved bricks, modelled by hand in Maya; the operator network in TouchDesigner, which I placed and connected myself; the values.
 - Written with an AI coding assistant (Claude): the Python callbacks in `src/` (motion of the fragments, dropping bricks, the collapse, dust), the GLSL shader code and the graphics-card setup for the collapse, and the Blender script that cuts the bricks into fragments and carves the other bricks after my five.
 - Board input (1 December): I placed the three OSC operators in the network and tested the knock on the real board. The board program, the Bluetooth bridge and the OSC callback were written with Claude, starting from the class example (XIAO to OSC to TouchDesigner). The threshold values were set during my tests.
+- Board programs now in use (3 and 8 December): both boards run programs that I typed myself from the class example (`firmware/xiao_knock_mic_ble`, `firmware/xiao_bowl_tilt_ble`), with the class bridge. Claude explained the lines, suggested the tilt and drink lines for the bowl board, and checked my typing. The Claude-written programs from 1 and 2 December are in `ai_drafts_unused/`.
 - Sound (7 December): I decided which events have a sound, judged the sounds by ear, and placed the seven operators. Claude searched the archive, cut and layered the recordings to my directions, wired the operators and wrote the lines in the knock code that start the sounds.
 - Projection (7 December): I built and placed the wall and the projector, took the photos and judged the result. The technician, Alice, helped me set the projector. I placed the Corner Pin operator. Claude set the output window and the camera values, placed three operators (`map_boxes`, `map_boxes_pixel`, `map_boxes_quads`), read the box corners from my photos, and wrote the mapping shader and the scripts in `tools/projection_mapping/`.
 - Grinding by sound and second camera (7 December): I ground the mortar for the readings and decided the layout of the two screens. Claude read the numbers, wrote the grinding-by-loudness code, and placed two operators for a close view of the bone (`cam_bone`, `render_bone`).
