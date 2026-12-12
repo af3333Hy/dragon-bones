@@ -34,9 +34,35 @@ The printed mortar and pestle, and the board on its battery:
 
 ![Printed mortar and pestle](docs/2026-12-04_printed_mortar_pestle_board_on_battery.jpg)
 
-A video will be added after the show on 10 December.
+The show on 10 December 2026. The wall projected onto the boxes, whole and after the collapse:
 
-**Status: work in progress.** This repository is updated step by step as the project is built.
+![Projected wall, whole](docs/2026-12-10_show_projection_wall_whole.jpg)
+
+![Projected wall, fallen](docs/2026-12-10_show_projection_wall_fallen.jpg)
+
+Knocking, grinding and lifting the bowl:
+
+![Knock](docs/2026-12-10_show_knock.jpg)
+
+![Grinding](docs/2026-12-10_show_grinding.jpg)
+
+![Bowl](docs/2026-12-10_show_bowl.jpg)
+
+The network of nodes in the final project:
+
+![Network](docs/2026-12-10_touchdesigner_network_final.jpg)
+
+## Video, pictorial and blogs
+
+- Video (58 s): [docs/dragon_bones_video_58s.mp4](docs/dragon_bones_video_58s.mp4). My own actions at the show are cut together with the picture recorded from the final project. Also on the website: https://af3333hy.github.io/creattech_websites/ (Creative Tech 1, Projects tab).
+- Mini pictorial (two A3 spreads, PDF): [docs/Dragon_Bones_mini_pictorial.pdf](docs/Dragon_Bones_mini_pictorial.pdf)
+- Blogs: [week 9, projection mapping](docs/blog_week09_projection_mapping.pdf) and [weeks 11 and 12, the boards, the wall and the show](docs/blog_week11-12_boards_wall_show.pdf).
+
+## In 100 words
+
+Dragon Bones is a real-time work made in TouchDesigner and projected onto a wall of white boxes. A visitor knocks on a bone with a pestle. A motion sensor on a small board feels the knock and sends it to the computer by Bluetooth. After three knocks a bone breaks, and one brick on the wall of oracle-bone characters breaks as well. When enough bricks are gone, the whole wall falls. Then the visitor grinds the pieces into powder and lifts the bowl to drink. I used Maya, Blender, TouchDesigner, two XIAO nRF52840 Sense boards and a projector. Next semester I will add new technologies to the work and improve each step of the process.
+
+**Status: shown on 10 December 2026.** This is the version from the show.
 
 ## Run
 
@@ -48,7 +74,7 @@ A video will be added after the show on 10 December.
 
 ## Files
 
-- `dragon_bones.toe` - the TouchDesigner project.
+- `dragon_bones.toe` - the TouchDesigner project, as it was at the show on 10 December. The drinking step (the bowl lifts and tips towards the screen, nine gulps) is in the `he_drv` text operator inside this file; it is not copied out into `src/`.
 - `src/` - the Python callbacks and the GLSL shader code inside the project, copied out as text so they can be read without TouchDesigner.
   - `wall_callbacks.py` - which brick breaks, how the fragments fly, which bricks drop, when the wall collapses.
   - `collapse_pose_callbacks.py`, `collapse_vertex.glsl`, `collapse_pixel.glsl` - the collapse has 3941 fragments. Their positions are sent to the graphics card and each fragment is moved there, so the project keeps running at about 40 to 50 frames per second.
@@ -65,14 +91,13 @@ A video will be added after the show on 10 December.
 - `ai_drafts_unused/` - earlier board programs and bridges written by Claude (`knock_v2`, `bridge_v2.py`, `bowl_v1`, `bridge_bowl.py`). They were used for the first tests on 1 and 2 December and are not used any more; they are kept here for the record.
 - `assets/` - the models and textures for the bone pieces, mortar, pestle and bowl.
 - `sound/SOURCES.md` - where the five sounds come from and how they were cut.
-- `docs/` - screenshots.
+- `docs/` - screenshots, photos of the show, the video, the mini pictorial and the blogs (PDF).
 
 ## Next
 
-- Assets with relative paths. A video of the project running.
-- Grinding by sound, and a drinking step with a sensor.
-- A pressure sensor for the knock, so that the board can move to the bowl or the wrist for the drinking step.
-- The object to project onto.
+- Next semester: new technologies added to the work, and each step of the process improved.
+- Assets with relative paths, so that the project opens on another computer.
+- What the work needs to run in a public place without me.
 
 ## Log
 
@@ -86,10 +111,11 @@ A video will be added after the show on 10 December.
 - 7 December (at school): first test with the projector. I set up the box wall and an Epson projector in the classroom. The picture did not fit: the wall goes in and out, so one flat picture cannot line up with every box, and the light did not cover the whole wall until the wall stood further from the projector. The projector has to sit lower than the bottom of the wall. The fix is to place the picture box by box. A numbered grid is projected on the boxes and photographed (`docs/2026-12-07_projector_numbered_grid_on_boxes.jpg`); from the photo, the four corners of each box face are read in grid units; a shader then puts one part of the picture on each face (`src/map_boxes_pixel.glsl`, `tools/projection_mapping/`). The 18 box faces that were set up are covered (`docs/2026-12-07_projector_check_green_frames.jpg`, `docs/2026-12-07_projector_wall_on_boxes.jpg`). Knocking with the real board and the sound were tested and work. Known faults: boxes that stand forward throw a shadow on the boxes above them; the brick joints do not all meet the box edges, because the picture of the wall has four rows and three rows of boxes were lit; the table with the bone is cut out of the picture for now. The positions must be measured again in the room used for the presentation.
 - 7 December (at school, afternoon): the technician, Alice, helped me set the projector (Quick Corner in its menu) and explained that a nearer box shows the picture lower, so each distance has to be corrected in the software. I moved the wall and the projector to the floor, about two metres apart, and the 18 faces were measured again (`tools/projection_mapping/measure_n1.py`, `quads_2026-12-07_floor.json`). Each real box now shows one box of the picture, so the bricks are no longer squashed; the top row of the picture is not projected. That is the compromise I accept. I decided that the projector shows only the brick wall; the bone, the grinding and the drinking go on a second screen. Grinding now works with the real board: the board sends how loud its microphone hears, and a loud stroke that is not a knock counts as one grinding stroke (`src/driver_knock_grind_camera.py`, `src/osc_knock_callbacks.py`, readings in `docs/2026-12-07_grind_loudness_readings.txt`). Known fault: loud speech close to the board can also count as a stroke.
 - 8 December: the bowl board now works without a cable. I made a new PlatformIO project from the class example and typed the changes myself: a new Bluetooth name, the tilt angle from the three accelerometer values, and the drink message (`docs/2026-12-08_bowl_board_tilt_code.png`, `docs/2026-12-08_bowl_board_upload_success.png`). The first upload did not reach the board, so I uploaded again and checked the serial output. On the battery the bridge first said "Device not found": the power switch on the holder was off. With the switch on, the computer receives the angle over Bluetooth; lying flat the board reads about 7 degrees, because it sits at a small angle in its holder, and when I stood it up the angle went past 100 and the drink message arrived once (`docs/2026-12-08_bowl_board_on_battery_drink_message.png`). TouchDesigner does not use these messages in the main project yet.
+- 8 December (later): the drinking step went into the main project. In class Boyd chose the version where the bowl moves: when the real bowl is tipped, the bowl in the picture lifts and tips towards the screen, and the medicine goes down. I placed the operators and Claude wired them and set the values. Both boards were tested with the main project.
+- 10 December: the show. The real wall was 18 boxes, six wide and three high, so the top row of the virtual wall was not projected. The projector showed only the wall; the laptop screen showed the bones, the mortar and the bowl. On the day the drinking was changed to nine gulps (three each time the bowl is tipped) and one breath at the end. Boyd's feedback: "Excellent work... You have absolutely covered all of the learning objectives." He did not ask me to change anything.
 
 ## My work and AI use
 
-A full statement will be added here before submission. In short, at this stage:
 
 - Mine: the topic and the argument; the rules (three knocks, random order, the wall does not come back); the bone pieces, the table and the first five carved bricks, modelled by hand in Maya; the operator network in TouchDesigner, which I placed and connected myself; the values.
 - Written with an AI coding assistant (Claude): the Python callbacks in `src/` (motion of the fragments, dropping bricks, the collapse, dust), the GLSL shader code and the graphics-card setup for the collapse, and the Blender script that cuts the bricks into fragments and carves the other bricks after my five.
@@ -99,3 +125,5 @@ A full statement will be added here before submission. In short, at this stage:
 - Projection (7 December): I built and placed the wall and the projector, took the photos and judged the result. The technician, Alice, helped me set the projector. I placed the Corner Pin operator. Claude set the output window and the camera values, placed three operators (`map_boxes`, `map_boxes_pixel`, `map_boxes_quads`), read the box corners from my photos, and wrote the mapping shader and the scripts in `tools/projection_mapping/`.
 - Grinding by sound and second camera (7 December): I ground the mortar for the readings and decided the layout of the two screens. Claude read the numbers, wrote the grinding-by-loudness code, and placed two operators for a close view of the bone (`cam_bone`, `render_bone`).
 - Bowl board (8 December): Claude copied the class project into a new folder at my request, told me which three places to change and gave me the lines for the tilt angle and the drink rule. I typed them into the file myself, uploaded the program, found the power switch problem and did the tests. Claude checked my typing, compiled the project once to look for errors, and read the serial output to confirm what the board was sending.
+- Drinking step (8 to 10 December): I decided how the drinking should look and feel (the bowl tips towards the screen, the medicine goes down while the bowl is tipped, nine gulps), placed the twelve operators and did the tests with the real bowl. Claude wrote the drinking code (`he_drv`), wired the operators and set the values.
+- Video (11 December): the clips of my actions were filmed at the show. Claude recorded the picture from the final project and cut the video to my directions.
